@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} - FOS Detection{% endblock %}
+{% block content %}
+<div class="empty">
+  <p class="score-num">{{ code }}</p>
+  <h1>{{ name }}</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('web.index') }}">Back to the checker</a>
+</div>
+{% endblock %}

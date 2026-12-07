@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Got a job or scholarship message that feels off?</h1>
+  <p class="lede">Paste it below. You get a clear verdict, the exact phrases that look suspicious, and what to do next.
+     Works for English, Tamil and Tanglish messages (SMS, WhatsApp, e-mail).</p>
+</section>
+
+<form class="checker" method="post" action="{{ url_for('web.analyze') }}" data-max="{{ max_chars }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="text" class="field-label">The message or offer text</label>
+  <textarea id="text" name="text" rows="9" maxlength="{{ max_chars }}" required
+            placeholder="Paste the full offer letter, SMS or WhatsApp message here...">{{ text }}</textarea>
+  <div class="field-meta">
+    <span id="counter" class="muted">0 / {{ max_chars }}</span>
+    <span class="samples">
+      Try a sample:
+      <button type="button" class="link" data-sample="{{ sample_scam }}">scam-style</button>
+      <button type="button" class="link" data-sample="{{ sample_genuine }}">genuine-style</button>
+    </span>
+  </div>
+
+  <div class="actions">
+    <label class="check">
+      <input type="checkbox" name="save" checked>
+      <span>Save to my history <small class="muted">(only in this browser, deleted after 30 days)</small></span>
+    </label>
+    <button class="btn btn-primary" type="submit">Check this message</button>
+  </div>
+</form>
+
+<section class="tips" aria-labelledby="tips-h">
+  <h2 id="tips-h">Quick rules that protect you</h2>
+  <ul class="grid3">
+    <li><strong>You never pay to get hired.</strong> Registration, kit, security or "refundable" deposits are the #1 scam.</li>
+    <li><strong>OTP, Aadhaar, bank details</strong> are not needed to "confirm selection". Never send them on WhatsApp.</li>
+    <li><strong>Check the sender.</strong> A Gmail address or a shortened link claiming to be a big company is a red flag.</li>
+  </ul>
+</section>
+{% endblock %}

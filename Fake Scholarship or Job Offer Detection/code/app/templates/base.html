@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}FOS Detection - fake job & scholarship offer checker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="brand" href="{{ url_for('web.index') }}" aria-label="FOS Detection home">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+          <path d="M12 2 4 5.5v6c0 5 3.4 8.6 8 10.5 4.6-1.9 8-5.5 8-10.5v-6L12 2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="m8.6 12.2 2.4 2.4 4.6-4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>FOS Detection</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="{{ url_for('web.index') }}" {% if request.endpoint in ('web.index','web.analyze','web.result') %}aria-current="page"{% endif %}>Check</a>
+        <a href="{{ url_for('web.history') }}" {% if request.endpoint == 'web.history' %}aria-current="page"{% endif %}>History</a>
+        <a href="{{ url_for('web.about') }}" {% if request.endpoint == 'web.about' %}aria-current="page"{% endif %}>How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>A decision-support tool, not a legal or official verdict. Lost money to a scam?
+         Call <strong>1930</strong> (National Cyber Crime Helpline) and report at
+         <strong>cybercrime.gov.in</strong>.</p>
+    </div>
+  </footer>
+</body>
+</html>

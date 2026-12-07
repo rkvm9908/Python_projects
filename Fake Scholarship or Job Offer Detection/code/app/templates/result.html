@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ result.verdict_label }} - FOS Detection{% endblock %}
+{% block content %}
+<section class="verdict verdict-{{ result.verdict }}" aria-labelledby="verdict-h">
+  <div class="verdict-main">
+    <p class="eyebrow">{{ result.offer_type }}</p>
+    <h1 id="verdict-h">{{ result.verdict_label }}</h1>
+    <p>{{ result.headline }}</p>
+  </div>
+  <div class="verdict-score">
+    <span class="score-num">{{ result.risk_percent }}<small>%</small></span>
+    <progress class="meter" max="100" value="{{ result.risk_percent }}" aria-label="Scam risk">{{ result.risk_percent }}%</progress>
+    <span class="muted">scam risk</span>
+  </div>
+</section>
+
+<div class="cols">
+  <section class="panel" aria-labelledby="why-h">
+    <h2 id="why-h">Why we say this</h2>
+    {% if result.flags %}
+      <ul class="flags">
+        {% for f in result.flags %}
+          <li class="flag {% if f.weight >= 0.5 %}flag-strong{% elif f.weight >= 0.3 %}flag-mid{% else %}flag-weak{% endif %}">
+            <div class="flag-head">
+              <strong>{{ f.label }}</strong>
+              <span class="tag">{% if f.weight >= 0.5 %}strong sign{% elif f.weight >= 0.3 %}warning sign{% else %}weak sign{% endif %}</span>
+            </div>
+            <p>{{ f.explanation }}</p>
+            {% if f.snippets %}<p class="snips">Found: {% for s in f.snippets %}<code>{{ s }}</code> {% endfor %}</p>{% endif %}
+            {% if f.softened %}<p class="muted small">Note: {{ f.softened }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">None of our scam patterns matched. Read the tips on the right before you trust the sender.</p>
+    {% endif %}
+    {% for n in result.notes %}<p class="muted small">{{ n }}</p>{% endfor %}
+  </section>
+
+  <aside class="panel" aria-labelledby="next-h">
+    <h2 id="next-h">What to do now</h2>
+    <ul class="advice">{% for a in result.advice %}<li>{{ a }}</li>{% endfor %}</ul>
+  </aside>
+</div>
+
+<section class="panel" aria-labelledby="msg-h">
+  <h2 id="msg-h">Your message, with the suspicious parts marked</h2>
+  <pre class="msg">{{ text | highlight(result.spans) }}</pre>
+  <p class="legend small muted">
+    <mark class="hl hl-strong">strong</mark> <mark class="hl hl-mid">warning</mark> <mark class="hl hl-weak">weak</mark>
+    - hover a mark to see the reason.
+  </p>
+</section>
+
+<details class="panel how">
+  <summary>How this score was calculated</summary>
+  <ul>
+    <li>Red-flag rules: <strong>{{ (result.rule_risk * 100)|round|int }}%</strong> risk
+        from {{ result.flags|length }} matched sign{{ '' if result.flags|length == 1 else 's' }}.</li>
+    {% if result.ml.available %}
+      <li>Text model: sees this as <strong>{{ (result.ml.probability * 100)|round|int }}%</strong> scam-like.
+          It only adds to the score when it is more than 40% sure
+          (added <strong>{{ (result.ml.component * 100)|round|int }}%</strong>).</li>
+    {% else %}
+      <li>The text model is not loaded, so this verdict uses the red-flag rules only.</li>
+    {% endif %}
+    <li>Both are combined so that one weak sign alone can never produce a "High risk" verdict.</li>
+  </ul>
+</details>
+
+<div class="actions end">
+  {% if created_at %}<span class="muted small">Checked {{ created_at|ist }}</span>{% endif %}
+  <a class="btn" href="{{ url_for('web.index') }}">Check another message</a>
+  {% if aid %}
+    <form method="post" action="{{ url_for('web.delete_result', aid=aid) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger" type="submit">Delete this</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

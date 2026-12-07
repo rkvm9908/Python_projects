@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}How it works - FOS Detection{% endblock %}
+{% block content %}
+<h1>How it works</h1>
+<p class="lede">Two independent checks are combined, and the result always shows its reasons.</p>
+
+<div class="cols">
+  <section class="panel">
+    <h2>1. Red-flag rules</h2>
+    <p>About 16 transparent rules look for patterns that real scams use: asking for a "registration" fee, OTP or bank
+       details, "no interview, 100% guaranteed", cheque-and-vendor stories, shortened links, WhatsApp/Telegram-only contact,
+       fake urgency and more. Each match is shown with the exact phrase. Rules understand simple negation
+       ("no registration fee") and official-portal fee notices, so genuine messages are not flagged unfairly.</p>
+  </section>
+  <section class="panel">
+    <h2>2. Text model</h2>
+    <p>A TF-IDF + Logistic Regression model trained on
+       <strong>{{ '{:,}'.format(bundle.meta.get('n_emscad', 0)) }} real job postings</strong>
+       (EMSCAD, public research dataset) plus
+       <strong>{{ bundle.meta.get('n_seed', 0) }} hand-written</strong> short English / Tanglish / Tamil messages.
+       Links, amounts, phone numbers and e-mail types are kept as features instead of being deleted.
+       It only influences the verdict when it is clearly confident.</p>
+    {% if not bundle.available %}<p class="flash flash-error">Model not loaded: {{ bundle.error }}</p>{% endif %}
+  </section>
+</div>
+
+{% set cv = metrics.get('emscad_cv') %}
+{% if cv %}
+<section class="panel">
+  <h2>Measured accuracy (read this)</h2>
+  <p class="small muted">Cross-validated on {{ '{:,}'.format(cv.n_docs) }} de-duplicated real job postings, of which only
+     {{ cv.n_fraud }} are fraudulent. Because scams are rare in this data, plain "accuracy" is meaningless
+     (always saying "genuine" scores 95%), so we report precision / recall of the scam class.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Model</th><th>ROC-AUC</th><th>PR-AUC</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+      <tbody>
+        {% for name, m in cv.models.items() %}
+        <tr {% if name == 'LogisticRegression' %}class="picked"{% endif %}>
+          <td>{{ name }}{% if name == 'LogisticRegression' %} <span class="tag">used</span>{% endif %}</td>
+          <td>{{ '%.3f'|format(m.roc_auc[0]) }}</td><td>{{ '%.3f'|format(m.pr_auc[0]) }}</td>
+          <td>{{ '%.3f'|format(m.precision[0]) }}</td><td>{{ '%.3f'|format(m.recall[0]) }}</td><td>{{ '%.3f'|format(m.f1[0]) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Logistic Regression was kept because it gives usable probabilities and the best recall among the
+     models with good precision. Random Forest has high precision but misses half of the scams.</p>
+</section>
+{% endif %}
+
+{% set ho = metrics.get('challenge_holdout') %}
+{% if ho %}
+<section class="panel">
+  <h2>Test on unseen hand-written messages</h2>
+  <p class="small muted">{{ ho.n }} messages ({{ ho.n_scam }} scam, {{ ho.n - ho.n_scam }} genuine) that were never used for training.
+     They were written by the developer, so real-world results will be lower.</p>
+  <ul>
+    <li>Strict (only "High risk" counts as scam): precision {{ '%.0f'|format(ho.strict_high_only.precision*100) }}%,
+        recall {{ '%.0f'|format(ho.strict_high_only.recall*100) }}%</li>
+    <li>Lenient ("Suspicious" also counts): precision {{ '%.0f'|format(ho.lenient_high_or_suspicious.precision*100) }}%,
+        recall {{ '%.0f'|format(ho.lenient_high_or_suspicious.recall*100) }}%</li>
+    <li>Genuine messages marked "High risk": {{ ho.verdict_counts.genuine.high }} of {{ ho.n - ho.n_scam }}</li>
+  </ul>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Limits you should know</h2>
+  <ul class="advice">
+    <li>A "Low risk" result never proves an offer is genuine. Always confirm on the official website or phone number you found yourself.</li>
+    <li>The job data is mostly English postings from 2012-2014. Tamil and Tanglish support relies on rules and a small hand-written set, so it is weaker.</li>
+    <li>Messages that avoid every pattern (for example a calm message that only asks you to "call us") can pass.</li>
+    <li>Your text is analysed on this server only. It is not sent to any third-party AI service.</li>
+  </ul>
+</section>
+{% endblock %}
